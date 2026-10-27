@@ -1,43 +1,61 @@
 class_name Enemy
 extends CharacterBody2D
-## Melee nepřítel: jde přímo k hráči, při kontaktu mu ubere život.
-## smer = (pozice_hrace - pozice_nepritele), normalizovat, jít tím směrem.
+## Nepřítel: pronásleduje hráče, způsobuje poškození při kontaktu.
 
-signal died(enemy: Enemy)
+signal died(enemy)
 
-@export var speed := 90.0
-@export var max_hp := 3
+const SPEED := 140.0
+const DAMAGE := 1
+var lives := 1
 
-const CONTACT_DISTANCE := 28.0
-
-var hp := max_hp
-var _player: Player
+@onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
+var player: CharacterBody2D = null
+var posledni_smer := "dopredu"
 
 
 func _ready() -> void:
-	hp = max_hp
-	_player = get_tree().get_first_node_in_group("player") as Player
+	add_to_group("enemies")
+	# Automaticky si najde hráče ve scéně podle skupiny
+	var players := get_tree().get_nodes_in_group("player")
+	if players.size() > 0:
+		player = players[0]
 
 
 func _physics_process(_delta: float) -> void:
-	if _player == null:
+	if not player or not is_instance_valid(player):
 		return
-	var dir := (_player.global_position - global_position).normalized()
-	velocity = dir * speed
+
+	# Výpočet směru k hráči
+	var dir := (player.global_position - global_position).normalized()
+	velocity = dir * SPEED
 	move_and_slide()
 
-	if global_position.distance_to(_player.global_position) < CONTACT_DISTANCE:
-		_player.take_hit(global_position)
+	# --- PŘEPÍNÁNÍ ANIMACÍ PRO NEPŘÍTELE ---
+	if abs(dir.x) > abs(dir.y):
+		if dir.x < 0:
+			posledni_smer = "leva"
+		else:
+			posledni_smer = "prava"
+	else:
+		if dir.y < 0:
+			posledni_smer = "dozadu"
+		else:
+			posledni_smer = "dopredu"
+	
+	animated_sprite.play(posledni_smer)
+	# --------------------------------------
+
+	# Zranění hráče při kontaktu
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		var collider := collision.get_collider()
+		if collider and collider.has_method("take_hit"):
+			collider.take_hit(global_position)
 
 
+## Volá se, když nepřítele zasáhne střela hráče
 func take_damage(amount: int) -> void:
-	hp -= amount
-	modulate = Color(3.0, 3.0, 3.0) # krátký bílý záblesk
-	create_tween().tween_property(self, "modulate", Color.WHITE, 0.12)
-	if hp <= 0:
+	lives -= amount
+	if lives <= 0:
 		died.emit(self)
-		queue_free()
-
-
-func _draw() -> void:
-	draw_circle(Vector2.ZERO, 14.0, Color(0.9, 0.25, 0.25))
+		queue_free() # Zničí nepřítele

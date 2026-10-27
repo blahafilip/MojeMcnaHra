@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://de0rbl1j6fhsn"]
+
+[ext_resource type="Script" uid="uid://d3ykmhmxprsw6" path="res://scripts/enemy.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://s8byw6njrfau" path="res://Frames_PNG/Bold_Idle_Front_Down.png" id="2_c4w8v"]
+[ext_resource type="Texture2D" uid="uid://nv022laslsae" path="res://scenes/Frames_PNG/Creepy_Idle_Front_Down.png" id="3_ipns3"]
+[ext_resource type="Texture2D" uid="uid://drvi2j0lb3n3q" path="res://Frames_PNG/Bold_Idle_Back_Up.png" id="3_xwavj"]
+[ext_resource type="Texture2D" uid="uid://cs2ldybq61xbk" path="res://Frames_PNG/Bold_Idle_Left.png" id="4_nenq2"]
+[ext_resource type="Texture2D" uid="uid://bg6tnw14p18u8" path="res://scenes/Frames_PNG/Creepy_Idle_Back_Up.png" id="5_8qclf"]
+[ext_resource type="Texture2D" uid="uid://bkvtsx0i1lvah" path="res://Frames_PNG/Bold_Idle_Right.png" id="5_md484"]
+[ext_resource type="Texture2D" uid="uid://cqpgj86cr6ojt" path="res://scenes/Frames_PNG/Creepy_Idle_Left.png" id="7_w8i8w"]
+[ext_resource type="Texture2D" uid="uid://cgadjf5dp806u" path="res://scenes/Frames_PNG/Creepy_Idle_Right.png" id="9_otmr2"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_1"]
+radius = 14.0
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ipns3"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_c4w8v")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_ipns3")
+}],
+"loop": 1,
+"name": &"dopredu",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_xwavj")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_8qclf")
+}],
+"loop": 1,
+"name": &"dozadu",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_nenq2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_w8i8w")
+}],
+"loop": 1,
+"name": &"leva",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_md484")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_otmr2")
+}],
+"loop": 1,
+"name": &"prava",
+"speed": 5.0
+}]
+
+[node name="Enemy" type="CharacterBody2D" unique_id=765301950 groups=["enemy"]]
+collision_layer = 4
+collision_mask = 5
+motion_mode = 1
+script = ExtResource("1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1487028360]
+shape = SubResource("CircleShape2D_1")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2050800598]
+sprite_frames = SubResource("SpriteFrames_ipns3")
+animation = &"dopredu"
