@@ -1,17 +1,61 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://ckfssqs77fb7l"]
 
-[ext_resource type="Script" path="res://scripts/player.gd" id="1"]
+[ext_resource type="Script" uid="uid://c4iqdcwsp37f0" path="res://scripts/player.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/bullet.tscn" id="2"]
+[ext_resource type="Texture2D" uid="uid://drvi2j0lb3n3q" path="res://scenes/Frames_PNG/Bold_Idle_Back_Up.png" id="3_tuyoq"]
+[ext_resource type="Texture2D" uid="uid://s8byw6njrfau" path="res://scenes/Frames_PNG/Bold_Idle_Front_Down.png" id="4_fjrip"]
+[ext_resource type="Texture2D" uid="uid://cs2ldybq61xbk" path="res://scenes/Frames_PNG/Bold_Idle_Left.png" id="5_smehm"]
+[ext_resource type="Texture2D" uid="uid://bkvtsx0i1lvah" path="res://scenes/Frames_PNG/Bold_Idle_Right.png" id="6_ur7pv"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_1"]
-radius = 14.0
+radius = 29.068884
 
-[node name="Player" type="CharacterBody2D"]
+[sub_resource type="SpriteFrames" id="SpriteFrames_b3cdu"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_fjrip")
+}],
+"loop": 1,
+"name": &"dopredu",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_tuyoq")
+}],
+"loop": 1,
+"name": &"dozadu",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_smehm")
+}],
+"loop": 1,
+"name": &"leva",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("6_ur7pv")
+}],
+"loop": 1,
+"name": &"prava",
+"speed": 5.0
+}]
+
+[node name="Player" type="CharacterBody2D" unique_id=536185560]
 collision_layer = 2
-collision_mask = 1
 motion_mode = 1
 script = ExtResource("1")
 bullet_scene = ExtResource("2")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=529403932]
+position = Vector2(0, 5)
 shape = SubResource("CircleShape2D_1")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=938139502]
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_b3cdu")
+animation = &"dozadu"

@@ -22,6 +22,12 @@ var _immune_timer := 0.0
 var _knockback := Vector2.ZERO
 var _dead := false
 
+# Odkaz na náš AnimatedSprite2D
+@onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
+
+# Pamatuje si poslední směr, aby postavička po zastavení koukala tam, kam naposledy šla
+var posledni_smer := "dopredu"
+
 
 func _ready() -> void:
 	add_to_group("player")
@@ -37,6 +43,26 @@ func _physics_process(delta: float) -> void:
 	_knockback = _knockback.move_toward(Vector2.ZERO, KNOCKBACK_DECAY * delta)
 	move_and_slide()
 
+	# --- PŘEPÍNÁNÍ ANIMACÍ PODLE SMĚRU ---
+	if dir != Vector2.ZERO:
+		# Upřednostníme horizontální pohyb, nebo vertikální podle toho, co je větší
+		if abs(dir.x) > abs(dir.y):
+			if dir.x < 0:
+				posledni_smer = "leva"
+			else:
+				posledni_smer = "prava"
+		else:
+			if dir.y < 0:
+				posledni_smer = "dozadu"
+			else:
+				posledni_smer = "dopredu"
+		
+		animated_sprite.play(posledni_smer)
+	else:
+		# Když hráč stojí, přehraje se animace podle posledního směru
+		animated_sprite.play(posledni_smer)
+	# ------------------------------------
+
 	# Střelba
 	_cooldown -= delta
 	if Input.is_action_pressed("shoot") and _cooldown <= 0.0:
@@ -46,8 +72,6 @@ func _physics_process(delta: float) -> void:
 	# Imunita
 	if _immune_timer > 0.0:
 		_immune_timer -= delta
-
-	queue_redraw() # překreslit kvůli míření
 
 
 func _shoot() -> void:
@@ -73,19 +97,10 @@ func take_hit(from_pos: Vector2) -> void:
 		_dead = true
 		velocity = Vector2.ZERO
 		died.emit()
-		queue_redraw()
 
 
-## Barevný flash (modulace barvy) – TODO: zvuk zásahu a screen shake kamery.
+## Barevný flash (modulace barvy) při zranění
 func _flash() -> void:
 	modulate = Color(1.0, 0.2, 0.2)
 	var tween := create_tween()
 	tween.tween_property(self, "modulate", Color.WHITE, IMMUNITY_TIME * 0.5)
-
-
-func _draw() -> void:
-	if _dead:
-		draw_circle(Vector2.ZERO, 14.0, Color(0.3, 0.3, 0.3))
-		return
-	draw_circle(Vector2.ZERO, 14.0, Color(0.3, 0.7, 1.0))
-	draw_line(Vector2.ZERO, get_local_mouse_position().normalized() * 24.0, Color.WHITE, 3.0)
