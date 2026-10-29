@@ -4,7 +4,7 @@ extends Node2D
 ## Fyzikální vrstvy: 1 = zdi, 2 = hráč, 3 = nepřátelé, 4 = projektily hráče.
 
 const RECT := Rect2(Vector2(40, 40), Vector2(1200, 640))
-const WALL_THICKNESS := 40.0
+const WALL_THICKNESS := 60.0  # Zvětšeno z 40 na 60, aby rychlý hráč zdí neproletěl
 
 
 func _ready() -> void:
@@ -16,11 +16,13 @@ func _ready() -> void:
 
 func _add_wall(r: Rect2) -> void:
 	var body := StaticBody2D.new()
-	body.collision_layer = 1
+
+	
 	var shape := CollisionShape2D.new()
 	var rect_shape := RectangleShape2D.new()
 	rect_shape.size = r.size
 	shape.shape = rect_shape
+	
 	body.position = r.position + r.size / 2.0
 	body.add_child(shape)
 	add_child(body)
