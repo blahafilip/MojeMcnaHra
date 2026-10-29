@@ -6,7 +6,7 @@ signal died(enemy)
 
 const SPEED := 140.0
 const DAMAGE := 1
-var lives := 1
+var lives := 3
 
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 var player: CharacterBody2D = null
