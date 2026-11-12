@@ -55,7 +55,7 @@ position = Vector2(0, 8)
 shape = SubResource("CircleShape2D_1")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2050800598]
-position = Vector2(0, -2)
+position = Vector2(1, -2)
 scale = Vector2(2, 2)
 sprite_frames = SubResource("SpriteFrames_8qclf")
 animation = &"prava"

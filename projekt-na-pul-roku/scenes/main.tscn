@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://guy3ypd1dwk3" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" uid="uid://c06u7rm6qtphd" path="res://scripts/arena.gd" id="2"]
 [ext_resource type="PackedScene" uid="uid://ckfssqs77fb7l" path="res://scenes/player.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/enemy.tscn" id="4"]
+[ext_resource type="PackedScene" uid="uid://de0rbl1j6fhsn" path="res://scenes/enemy.tscn" id="4"]
 
 [node name="Main" type="Node2D" unique_id=1363022501]
 script = ExtResource("1")
@@ -56,3 +56,5 @@ grow_vertical = 2
 theme_override_font_sizes/font_size = 36
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="HTTPRequest" type="HTTPRequest" parent="." unique_id=94612006]

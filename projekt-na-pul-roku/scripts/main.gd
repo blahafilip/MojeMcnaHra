@@ -11,6 +11,7 @@ const WAVE_PAUSE := 2.0
 @onready var lives_label: Label = $HUD/LivesLabel
 @onready var wave_label: Label = $HUD/WaveLabel
 @onready var game_over_label: Label = $HUD/GameOverLabel
+@onready var http_request: HTTPRequest = $HTTPRequest
 
 var score := 0
 var wave := 0
@@ -24,6 +25,7 @@ func _ready() -> void:
 	game_over_label.hide()
 	_update_hud()
 	_start_next_wave()
+	http_request.request_completed.connect(_on_request_completed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -92,9 +94,28 @@ func _on_player_died() -> void:
 	game_over_label.text = "GAME OVER\nSkóre: %d\n\nR = hrát znovu" % score
 	game_over_label.show()
 	# TODO: formulář na přezdívku + odeslání skóre na zapis.php (HTTPRequest)
-
+	odeslat_skore("Hrac1", score, "endless")
 
 func _update_hud() -> void:
 	score_label.text = "Skóre: %d" % score
 	lives_label.text = "Životy: %d" % player.lives
 	wave_label.text = "Vlna: %d" % wave
+
+
+# Tuto funkci si můžeš zavolat kdykoliv, když hra skončí (např. při Game Over)
+func odeslat_skore(jmeno_hrace: String, skore: int, rezim_hry: String) -> void:
+	var url = "http://localhost/cambal/save_score.php"
+	
+	var body = "jmeno=" + jmeno_hrace.uri_encode() + "&skore=" + str(skore) + "&rezim=" + rezim_hry.uri_encode()
+	var headers = ["Content-Type: application/x-www-form-urlencoded"]
+	
+	var error = http_request.request(url, headers, HTTPClient.METHOD_POST, body)
+	if error != OK:
+		print("Chyba: Nepodařilo se odeslat HTTP požadavek!")
+
+# Tato funkce zpracuje odpověď ze serveru (zavolá se sama po odeslání)
+func _on_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
+	if response_code == 200:
+		print("Úspěch! Odpověď ze serveru: ", body.get_string_from_utf8())
+	else:
+		print("Chyba serveru, HTTP kód: ", response_code)
