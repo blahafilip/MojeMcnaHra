@@ -17,7 +17,7 @@ var score := 0
 var wave := 0
 var enemies_alive := 0
 var game_over := false
-
+var game_over_menu_scene: PackedScene = preload("res://scenes/game_over_menu.tscn")
 
 func _ready() -> void:
 	player.lives_changed.connect(_on_lives_changed)
@@ -91,10 +91,15 @@ func _on_lives_changed(_lives: int) -> void:
 
 func _on_player_died() -> void:
 	game_over = true
-	game_over_label.text = "GAME OVER\nSkóre: %d\n\nR = hrát znovu" % score
-	game_over_label.show()
 	# TODO: formulář na přezdívku + odeslání skóre na zapis.php (HTTPRequest)
-	odeslat_skore("Hrac1", score, "endless")
+	
+	var menu = game_over_menu_scene.instantiate()
+	menu.final_score = score # Předáme aktuální skóre do menu
+	add_child(menu)
+	
+	menu.score_submitted.connect(func(player_name: String):
+		odeslat_skore(player_name, score, "endless")
+		)
 
 func _update_hud() -> void:
 	score_label.text = "Skóre: %d" % score
@@ -104,7 +109,7 @@ func _update_hud() -> void:
 
 # Tuto funkci si můžeš zavolat kdykoliv, když hra skončí (např. při Game Over)
 func odeslat_skore(jmeno_hrace: String, skore: int, rezim_hry: String) -> void:
-	var url = "http://localhost/cambal/save_score.php"
+	var url = "http://localhost/cambal/survival-arena/save_score.php"
 	
 	var body = "jmeno=" + jmeno_hrace.uri_encode() + "&skore=" + str(skore) + "&rezim=" + rezim_hry.uri_encode()
 	var headers = ["Content-Type: application/x-www-form-urlencoded"]

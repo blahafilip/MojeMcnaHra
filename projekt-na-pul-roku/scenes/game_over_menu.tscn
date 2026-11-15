@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://b6jvwnba3qmad"]
+
+[ext_resource type="Script" uid="uid://bnmgekb782uky" path="res://scripts/game_over_menu.gd" id="1_6ebp1"]
+
+[node name="GameOverMenu" type="Control" unique_id=1669479990]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_6ebp1")
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1626438609]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=233403678]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="Label" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1043894185]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="LineEdit" type="LineEdit" parent="CenterContainer/VBoxContainer" unique_id=1904285674]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 45)
+layout_mode = 2
+placeholder_text = "Zadejte jméno"
+
+[node name="Button" type="Button" parent="CenterContainer/VBoxContainer" unique_id=399546910]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 45)
+layout_mode = 2
+text = "Odeslat skóre"
