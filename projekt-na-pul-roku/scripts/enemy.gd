@@ -11,6 +11,7 @@ var lives := 3
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 var player: CharacterBody2D = null
 var posledni_smer := "dopredu"
+var _flash_tween: Tween
 
 
 func _ready() -> void:
@@ -41,7 +42,7 @@ func _physics_process(_delta: float) -> void:
 			posledni_smer = "dozadu"
 		else:
 			posledni_smer = "dopredu"
-	
+
 	animated_sprite.play(posledni_smer)
 	# --------------------------------------
 
@@ -56,6 +57,16 @@ func _physics_process(_delta: float) -> void:
 ## Volá se, když nepřítele zasáhne střela hráče
 func take_damage(amount: int) -> void:
 	lives -= amount
+	_flash_red()
 	if lives <= 0:
 		died.emit(self)
 		queue_free() # Zničí nepřítele
+
+
+## Krátké zčervenání po zásahu
+func _flash_red() -> void:
+	if _flash_tween:
+		_flash_tween.kill() # při rychlé střelbě začne flash znovu
+	modulate = Color(1.0, 0.2, 0.2)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(self, "modulate", Color.WHITE, 0.15)

@@ -109,7 +109,7 @@ func _update_hud() -> void:
 
 # Tuto funkci si můžeš zavolat kdykoliv, když hra skončí (např. při Game Over)
 func odeslat_skore(jmeno_hrace: String, skore: int, rezim_hry: String) -> void:
-	var url = "http://localhost/cambal/survival-arena/save_score.php"
+	var url = "http://localhost/blaha/survival-arena/save_score.php"
 	
 	var body = "jmeno=" + jmeno_hrace.uri_encode() + "&skore=" + str(skore) + "&rezim=" + rezim_hry.uri_encode()
 	var headers = ["Content-Type: application/x-www-form-urlencoded"]

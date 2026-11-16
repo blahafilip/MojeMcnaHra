@@ -1,0 +1,77 @@
+extends Control
+## Úvodní menu: název hry + výběr módu.
+## Celé UI se vytvoří v kódu, takže stačí scéna s jedním Control uzlem.
+
+const GAME_SCENE := "res://scenes/main.tscn"
+const GAME_TITLE := "SURVIVAL ARENA"
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# Pozadí
+	var background := ColorRect.new()
+	background.color = Color(0.09, 0.1, 0.13)
+	add_child(background)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# Středění obsahu
+	var center := CenterContainer.new()
+	add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(400, 0)
+	box.add_theme_constant_override("separation", 16)
+	center.add_child(box)
+
+	# Název hry
+	var title := Label.new()
+	title.text = GAME_TITLE
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 64)
+	box.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "Přežij vlny nepřátel"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_color_override("font_color", Color(0.6, 0.62, 0.7))
+	box.add_child(subtitle)
+
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 30)
+	box.add_child(spacer)
+
+	# Tlačítka módů
+	var endless_button := _make_button("Endless mód")
+	endless_button.pressed.connect(_start_endless)
+	box.add_child(endless_button)
+
+	var campaign_button := _make_button("Kampaň (brzy)")
+	campaign_button.disabled = true # zapneme, až bude hotová
+	box.add_child(campaign_button)
+
+	var quit_button := _make_button("Konec")
+	quit_button.pressed.connect(get_tree().quit)
+	box.add_child(quit_button)
+
+	# Nápověda k ovládání
+	var hint := Label.new()
+	hint.text = "WASD pohyb · Shift sprint · myš míření · levé tlačítko střelba"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_color_override("font_color", Color(0.6, 0.62, 0.7))
+	box.add_child(hint)
+
+	endless_button.grab_focus() # jde ovládat i šipkami + Enter
+
+
+func _make_button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(0, 56)
+	button.add_theme_font_size_override("font_size", 24)
+	return button
+
+
+func _start_endless() -> void:
+	get_tree().change_scene_to_file(GAME_SCENE)
