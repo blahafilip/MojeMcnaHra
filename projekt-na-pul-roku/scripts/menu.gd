@@ -44,16 +44,23 @@ func _ready() -> void:
 
 	# Tlačítka módů
 	var endless_button := _make_button("Endless mód")
-	endless_button.pressed.connect(_start_endless)
+	endless_button.pressed.connect(_start_game.bind(GameState.Mode.ENDLESS))
 	box.add_child(endless_button)
 
-	var campaign_button := _make_button("Kampaň (brzy)")
-	campaign_button.disabled = true # zapneme, až bude hotová
+	var campaign_button := _make_button("Kampaň")
+	campaign_button.pressed.connect(_start_game.bind(GameState.Mode.CAMPAIGN))
 	box.add_child(campaign_button)
 
 	var quit_button := _make_button("Konec")
 	quit_button.pressed.connect(get_tree().quit)
 	box.add_child(quit_button)
+
+	# Popis módů
+	var modes_hint := Label.new()
+	modes_hint.text = "Endless: přežij co nejdéle · Kampaň: 3 vlny a boss"
+	modes_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	modes_hint.add_theme_color_override("font_color", Color(0.6, 0.62, 0.7))
+	box.add_child(modes_hint)
 
 	# Nápověda k ovládání
 	var hint := Label.new()
@@ -73,5 +80,6 @@ func _make_button(text: String) -> Button:
 	return button
 
 
-func _start_endless() -> void:
+func _start_game(mode: GameState.Mode) -> void:
+	GameState.mode = mode
 	get_tree().change_scene_to_file(GAME_SCENE)

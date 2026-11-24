@@ -1,5 +1,5 @@
 extends Node2D
-## Hlavní scéna: vlny nepřátel, skóre, HUD, Game Over.
+## Hlavní scéna: vlny nepřátel (endless) / kampaň, skóre, HUD, Game Over.
 
 const POINTS_PER_KILL := 100
 const WAVE_PAUSE := 2.0
@@ -7,6 +7,8 @@ const WAVE_PAUSE := 2.0
 @export var enemy_scene: PackedScene
 
 @onready var player: Player = $Player
+@onready var camera: Camera2D = $Camera2D
+@onready var hud: CanvasLayer = $HUD
 @onready var score_label: Label = $HUD/ScoreLabel
 @onready var lives_label: Label = $HUD/LivesLabel
 @onready var wave_label: Label = $HUD/WaveLabel
@@ -19,13 +21,31 @@ var enemies_alive := 0
 var game_over := false
 var game_over_menu_scene: PackedScene = preload("res://scenes/game_over_menu.tscn")
 
+# Kampaň
+var is_campaign := false
+var campaign: CampaignManager
+var _banner_id := 0
+
+
 func _ready() -> void:
+	is_campaign = GameState.mode == GameState.Mode.CAMPAIGN
+
 	player.lives_changed.connect(_on_lives_changed)
 	player.died.connect(_on_player_died)
-	game_over_label.hide()
-	_update_hud()
-	_start_next_wave()
 	http_request.request_completed.connect(_on_request_completed)
+	game_over_label.hide()
+
+	if is_campaign:
+		_setup_campaign()
+	else:
+		_update_hud()
+		_start_next_wave()
+
+
+func _process(_delta: float) -> void:
+	# V kampani je mapa větší než obrazovka, kamera sleduje hráče
+	if is_campaign:
+		camera.global_position = player.global_position
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -33,10 +53,67 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().reload_current_scene()
 
 
-# --- Vlny -----------------------------------------------------------------
+# --- Kampaň ----------------------------------------------------------------
 
-## Počet nepřátel ve vlně. TODO: vlna 1 = 5 melee, vlna 2 = 10 (melee + ranged),
-## vlna 3 = boss, potom endless režim. Zatím jen jednoduchý vzorec.
+func _setup_campaign() -> void:
+	var rect := Arena.RECT
+
+	# Hráč začíná uprostřed velké mapy
+	player.global_position = rect.get_center()
+
+	# Kamera nevyjede za zdi mapy
+	camera.global_position = player.global_position
+	camera.limit_left = int(rect.position.x - Arena.WALL_THICKNESS)
+	camera.limit_top = int(rect.position.y - Arena.WALL_THICKNESS)
+	camera.limit_right = int(rect.end.x + Arena.WALL_THICKNESS)
+	camera.limit_bottom = int(rect.end.y + Arena.WALL_THICKNESS)
+	camera.position_smoothing_enabled = true
+	camera.position_smoothing_speed = 8.0
+
+	# Manažer vln (rojnice -> elita -> boss)
+	campaign = CampaignManager.new()
+	campaign.enemy_scene = enemy_scene
+	campaign.arena_rect = rect
+	add_child(campaign)
+	campaign.wave_started.connect(_on_campaign_wave_started)
+	campaign.enemy_killed.connect(_on_campaign_enemy_killed)
+	campaign.campaign_completed.connect(_on_campaign_completed)
+
+	_update_hud()
+	campaign.start()
+
+
+func _on_campaign_wave_started(w: int, _total: int, wave_name: String) -> void:
+	wave = w
+	_update_hud()
+	_show_banner(wave_name)
+
+
+func _on_campaign_enemy_killed(enemy: Enemy) -> void:
+	score += CampaignManager.points_for(enemy)
+	_update_hud()
+
+
+func _on_campaign_completed() -> void:
+	_show_banner("BOSS PORAŽEN!", 1.5)
+	await get_tree().create_timer(1.5).timeout
+	_show_end_screen("KAMPAŇ DOKONČENA!")
+
+
+## Nápis uprostřed obrazovky na chvilku (název vlny apod.)
+func _show_banner(text: String, seconds := 2.0) -> void:
+	_banner_id += 1
+	var id := _banner_id
+	game_over_label.text = text
+	game_over_label.show()
+	await get_tree().create_timer(seconds).timeout
+	if id == _banner_id and not game_over:
+		game_over_label.hide()
+
+
+# --- Vlny (endless) --------------------------------------------------------
+
+## Počet nepřátel ve vlně. Zatím jen jednoduchý vzorec.
 func _enemy_count_for_wave(w: int) -> int:
 	return 5 + (w - 1) * 3
 
@@ -90,21 +167,35 @@ func _on_lives_changed(_lives: int) -> void:
 
 
 func _on_player_died() -> void:
+	_show_end_screen("GAME OVER")
+
+
+## Okno s výsledkem a odesláním skóre (smrt hráče i vítězství v kampani)
+func _show_end_screen(title: String) -> void:
+	if game_over:
+		return
 	game_over = true
-	# TODO: formulář na přezdívku + odeslání skóre na zapis.php (HTTPRequest)
-	
+	_banner_id += 1 # zruší případný rozdělaný nápis
+	game_over_label.hide()
+
 	var menu = game_over_menu_scene.instantiate()
+	menu.title_text = title
 	menu.final_score = score # Předáme aktuální skóre do menu
-	add_child(menu)
-	
+	hud.add_child(menu) # do HUD vrstvy = pevně na obrazovce (ne na mapě, kde se hýbe kamera)
+
+	var rezim := "campaign" if is_campaign else "endless"
 	menu.score_submitted.connect(func(player_name: String):
-		odeslat_skore(player_name, score, "endless")
+		odeslat_skore(player_name, score, rezim)
 		)
+
 
 func _update_hud() -> void:
 	score_label.text = "Skóre: %d" % score
 	lives_label.text = "Životy: %d" % player.lives
-	wave_label.text = "Vlna: %d" % wave
+	if is_campaign and campaign:
+		wave_label.text = "Vlna: %d/%d" % [wave, campaign.total_waves()]
+	else:
+		wave_label.text = "Vlna: %d" % wave
 
 
 # Tuto funkci si můžeš zavolat kdykoliv, když hra skončí (např. při Game Over)

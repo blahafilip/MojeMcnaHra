@@ -10,6 +10,7 @@ const RETURN_DELAY := 1.5 # za kolik sekund po odeslání se vrátí do menu
 @onready var line_edit: LineEdit = %LineEdit
 @onready var submit_button: Button = %Button
 
+var title_text: String = "GAME OVER" # main.gd ho může změnit (např. při výhře)
 var final_score: int = 0
 var _submitted := false
 var _bottom_button: Button
@@ -19,7 +20,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	
 	if label:
-		label.text = "GAME OVER\nSkóre: %d" % final_score
+		label.text = "%s\nSkóre: %d" % [title_text, final_score]
 	
 	# Propojíme stisknutí tlačítka a stisknutí Enteru v políčku
 	submit_button.pressed.connect(_on_submit)
