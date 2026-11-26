@@ -70,7 +70,7 @@ func _setup_campaign() -> void:
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 8.0
 
-	# Manažer vln (rojnice -> elita -> boss)
+	# Manažer vln (rojnice -> ... -> boss)
 	campaign = CampaignManager.new()
 	campaign.enemy_scene = enemy_scene
 	campaign.arena_rect = rect
@@ -78,6 +78,11 @@ func _setup_campaign() -> void:
 	campaign.wave_started.connect(_on_campaign_wave_started)
 	campaign.enemy_killed.connect(_on_campaign_enemy_killed)
 	campaign.campaign_completed.connect(_on_campaign_completed)
+
+	# Šipky a červená záře na okraji obrazovky ukazují, kde jsou nepřátelé mimo záběr
+	var indicator := EnemyIndicator.new()
+	hud.add_child(indicator)
+	hud.move_child(indicator, 0) # pod ostatní texty HUD
 
 	_update_hud()
 	campaign.start()

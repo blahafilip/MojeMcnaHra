@@ -12,7 +12,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	position += direction * speed * delta
+	global_position += direction * speed * delta
 	_lifetime -= delta
 	if _lifetime <= 0.0:
 		queue_free()
