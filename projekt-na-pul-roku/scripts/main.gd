@@ -228,4 +228,4 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 	elif result == HTTPRequest.RESULT_SUCCESS and response_code == 400:
 		result_menu.show_score_error("Server odmítl údaje. Zkontroluj jméno a skóre.")
 	else:
-		result_menu.show_score_error("Uložení se nepodařilo potvrdit. Zkus to znovu.")
+		result_menu.show_score_error("Uložení se nepodařilo potvrdit. Zkontrolujte laragon.")

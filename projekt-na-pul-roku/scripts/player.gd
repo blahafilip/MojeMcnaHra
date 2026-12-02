@@ -53,6 +53,12 @@ var _shield_flash := 0.0      # krátké zesílení štítu, když zachytí zás
 
 # Odkaz na náš AnimatedSprite2D
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var weapon_pivot: Node2D = $WeaponPivot
+@onready var weapon_sprite: Sprite2D = $WeaponPivot/WeaponSprite
+@onready var muzzle: Marker2D = $WeaponPivot/Muzzle
+@onready var weapon_pivot_rest := weapon_pivot.position
+@onready var weapon_sprite_rest := weapon_sprite.position
+@onready var muzzle_rest := muzzle.position
 
 # Pamatuje si poslední směr, aby postavička po zastavení koukala tam, kam naposledy šla
 var posledni_smer := "dopredu"
@@ -74,6 +80,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _dead:
 		return
+		
 
 	# Pohyb: get_vector vrací vektor délky max 1, takže diagonála NENÍ rychlejší.
 	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -113,6 +120,7 @@ func _physics_process(delta: float) -> void:
 	animated_sprite.speed_scale = 1.5 if sprinting else 1.0
 	# ------------------------------------
 
+	_update_weapon_aim()
 	# Střelba
 	_cooldown -= delta
 	if Input.is_action_pressed("shoot") and _cooldown <= 0.0:
@@ -186,12 +194,32 @@ func _draw() -> void:
 	draw_rect(Rect2(shield_pos, Vector2(BAR_WIDTH * shield_ratio, 3.0)), shield_color)
 
 
+func _update_weapon_aim() -> void:
+	var aim := to_local(get_global_mouse_position())
+	if aim.is_zero_approx():
+		return
+
+	var aiming_left := aim.x < 0.0
+	var side := -1.0 if aiming_left else 1.0
+	weapon_pivot.position.x = weapon_pivot_rest.x * side
+	weapon_pivot.rotation = aim.angle()
+	weapon_sprite.flip_v = aiming_left
+	weapon_sprite.position.y = weapon_sprite_rest.y * side
+	muzzle.position.y = muzzle_rest.y * side
+
+
 func _shoot() -> void:
-	var dir := (get_global_mouse_position() - global_position).normalized()
+	var forward := weapon_pivot.global_transform.x.normalized()
+	var to_cursor := get_global_mouse_position() - muzzle.global_position
+	var dir := forward
+	# Kurzor za hlavní nesmí otočit střelu zpátky k hráči.
+	if to_cursor.dot(forward) > 0.0:
+		dir = to_cursor.normalized()
 	var bullet := bullet_scene.instantiate()
 	get_parent().add_child(bullet)
-	bullet.global_position = global_position + dir * 20.0
+	bullet.global_position = muzzle.global_position
 	bullet.direction = dir
+	bullet.rotation = dir.angle()
 	bullet.speed = BULLET_SPEED
 	bullet.damage = BULLET_DAMAGE
 

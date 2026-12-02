@@ -22,7 +22,3 @@ func _on_body_entered(body: Node) -> void:
 	if body.has_method("take_damage"):
 		body.take_damage(damage)
 	queue_free()
-
-
-func _draw() -> void:
-	draw_circle(Vector2.ZERO, 5.0, Color(1.0, 0.9, 0.3))

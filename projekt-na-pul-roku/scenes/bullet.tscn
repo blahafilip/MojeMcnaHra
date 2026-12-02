@@ -1,14 +1,20 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://dv88236bvy5id"]
 
-[ext_resource type="Script" path="res://scripts/bullet.gd" id="1"]
+[ext_resource type="Script" uid="uid://c4ubgc4m5850g" path="res://scripts/bullet.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://c4d655avxga38" path="res://assets/weapon/small_bullet.png" id="2_y25gk"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_1"]
 radius = 5.0
 
-[node name="Bullet" type="Area2D"]
+[node name="Bullet" type="Area2D" unique_id=1076528125]
 collision_layer = 8
 collision_mask = 5
 script = ExtResource("1")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1554515902]
 shape = SubResource("CircleShape2D_1")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1554205731]
+rotation = 1.5707964
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("2_y25gk")
