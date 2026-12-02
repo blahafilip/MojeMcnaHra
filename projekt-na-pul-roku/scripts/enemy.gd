@@ -452,8 +452,8 @@ func _summon_minions(count: int) -> void:
 
 ## Volá se, když nepřítele zasáhne střela hráče
 func take_damage(amount: int) -> void:
-	if _state == "boom":
-		return # už vybuchl
+	if lives <= 0 or _state == "boom":
+		return
 	lives -= amount
 	_flash_red()
 	queue_redraw()

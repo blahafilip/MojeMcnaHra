@@ -106,7 +106,7 @@ func _next_wave() -> void:
 	_spawning = true
 	for kind in kinds:
 		_spawn(kind)
-		await get_tree().create_timer(SPAWN_INTERVAL).timeout
+		await get_tree().create_timer(SPAWN_INTERVAL, false).timeout
 		if not is_inside_tree():
 			return
 	_spawning = false
@@ -157,7 +157,7 @@ func _wave_done() -> void:
 		_finished = true
 		campaign_completed.emit()
 		return
-	await get_tree().create_timer(WAVE_PAUSE).timeout
+	await get_tree().create_timer(WAVE_PAUSE, false).timeout
 	if is_inside_tree():
 		_next_wave()
 

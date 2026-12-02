@@ -5,6 +5,7 @@ const POINTS_PER_KILL := 100
 const WAVE_PAUSE := 2.0
 
 @export var enemy_scene: PackedScene
+@export var score_url := "http://localhost/blaha/survival-arena/save_score.php"
 
 @onready var player: Player = $Player
 @onready var camera: Camera2D = $Camera2D
@@ -20,6 +21,7 @@ var wave := 0
 var enemies_alive := 0
 var game_over := false
 var game_over_menu_scene: PackedScene = preload("res://scenes/game_over_menu.tscn")
+var result_menu: GameOverMenu
 
 var hit_flash: HitFlash
 
@@ -40,6 +42,8 @@ func _ready() -> void:
 	player.lives_changed.connect(_on_lives_changed)
 	player.died.connect(_on_player_died)
 	http_request.request_completed.connect(_on_request_completed)
+	http_request.process_mode = Node.PROCESS_MODE_ALWAYS
+	http_request.timeout = 10.0
 	game_over_label.hide()
 
 	if is_campaign:
@@ -53,11 +57,6 @@ func _process(_delta: float) -> void:
 	# V kampani je mapa větší než obrazovka, kamera sleduje hráče
 	if is_campaign:
 		camera.global_position = player.global_position
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if game_over and event.is_action_pressed("restart"):
-		get_tree().reload_current_scene()
 
 
 # --- Kampaň ----------------------------------------------------------------
@@ -102,14 +101,14 @@ func _on_campaign_wave_started(w: int, _total: int, wave_name: String) -> void:
 
 
 func _on_campaign_enemy_killed(enemy: Enemy) -> void:
+	if game_over:
+		return
 	score += CampaignManager.points_for(enemy)
 	_update_hud()
 
 
 func _on_campaign_completed() -> void:
-	_show_banner("BOSS PORAŽEN!", 1.5)
-	await get_tree().create_timer(1.5).timeout
-	_show_end_screen("KAMPAŇ DOKONČENA!")
+	_show_end_screen("BOSS PORAŽEN!\nKAMPAŇ DOKONČENA!")
 
 
 ## Nápis uprostřed obrazovky na chvilku (název vlny apod.)
@@ -163,12 +162,14 @@ func _random_spawn_position() -> Vector2:
 
 
 func _on_enemy_died(_enemy: Enemy) -> void:
+	if game_over:
+		return
 	score += POINTS_PER_KILL
 	enemies_alive -= 1
 	_update_hud()
 	if enemies_alive <= 0 and not game_over:
 		# TODO: tady nabídnout výběr nové zbraně (menu), pak teprve další vlna
-		await get_tree().create_timer(WAVE_PAUSE).timeout
+		await get_tree().create_timer(WAVE_PAUSE, false).timeout
 		_start_next_wave()
 
 
@@ -191,15 +192,15 @@ func _show_end_screen(title: String) -> void:
 	_banner_id += 1 # zruší případný rozdělaný nápis
 	game_over_label.hide()
 
-	var menu = game_over_menu_scene.instantiate()
-	menu.title_text = title
-	menu.final_score = score # Předáme aktuální skóre do menu
-	hud.add_child(menu) # do HUD vrstvy = pevně na obrazovce (ne na mapě, kde se hýbe kamera)
-
+	var final_score := score
+	result_menu = game_over_menu_scene.instantiate() as GameOverMenu
+	result_menu.title_text = title
+	result_menu.final_score = final_score
+	result_menu.process_mode = Node.PROCESS_MODE_ALWAYS
 	var rezim := "campaign" if is_campaign else "endless"
-	menu.score_submitted.connect(func(player_name: String):
-		odeslat_skore(player_name, score, rezim)
-		)
+	result_menu.score_submitted.connect(odeslat_skore.bind(final_score, rezim))
+	hud.add_child(result_menu)
+	get_tree().paused = true
 
 
 func _update_hud() -> void:
@@ -213,18 +214,18 @@ func _update_hud() -> void:
 
 # Tuto funkci si můžeš zavolat kdykoliv, když hra skončí (např. při Game Over)
 func odeslat_skore(jmeno_hrace: String, skore: int, rezim_hry: String) -> void:
-	var url = "http://localhost/blaha/survival-arena/save_score.php"
-	
 	var body = "jmeno=" + jmeno_hrace.uri_encode() + "&skore=" + str(skore) + "&rezim=" + rezim_hry.uri_encode()
 	var headers = ["Content-Type: application/x-www-form-urlencoded"]
 	
-	var error = http_request.request(url, headers, HTTPClient.METHOD_POST, body)
+	var error = http_request.request(score_url, headers, HTTPClient.METHOD_POST, body)
 	if error != OK:
-		print("Chyba: Nepodařilo se odeslat HTTP požadavek!")
+		result_menu.show_score_error("Odeslání se nepodařilo. Zkus to znovu.")
 
 # Tato funkce zpracuje odpověď ze serveru (zavolá se sama po odeslání)
-func _on_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	if response_code == 200:
-		print("Úspěch! Odpověď ze serveru: ", body.get_string_from_utf8())
+func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result == HTTPRequest.RESULT_SUCCESS and response_code == 200 and body.get_string_from_utf8().strip_edges() == "Skóre úspěšně uloženo.":
+		result_menu.show_score_saved()
+	elif result == HTTPRequest.RESULT_SUCCESS and response_code == 400:
+		result_menu.show_score_error("Server odmítl údaje. Zkontroluj jméno a skóre.")
 	else:
-		print("Chyba serveru, HTTP kód: ", response_code)
+		result_menu.show_score_error("Uložení se nepodařilo potvrdit. Zkus to znovu.")
