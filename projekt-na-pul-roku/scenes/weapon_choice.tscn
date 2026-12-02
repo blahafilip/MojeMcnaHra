@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://cmlhmw6wra5v7"]
+
+[ext_resource type="Texture2D" uid="uid://ds0cnlwyeui14" path="res://assets/weapon/Shotgun-1.png" id="1_6l8so"]
+[ext_resource type="Texture2D" uid="uid://den6bojywy14q" path="res://assets/weapon/Assaut-rifle-1.png" id="2_t6ifl"]
+[ext_resource type="Script" path="res://scripts/weapon/weapon_choice.gd" id="3"]
+
+[node name="WeaponChoice" type="Control" unique_id=1772507274]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.06, 0.07, 0.09, 0.86)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1248003341]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=1947038797]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1738955465]
+layout_mode = 2
+text = "Vyber zbraň"
+horizontal_alignment = 1
+
+[node name="HBoxContainer" type="HBoxContainer" parent="CenterContainer/VBoxContainer" unique_id=428985998]
+layout_mode = 2
+
+[node name="LeftCard" type="VBoxContainer" parent="CenterContainer/VBoxContainer/HBoxContainer" unique_id=364995562]
+layout_mode = 2
+
+[node name="LeftImage" type="TextureRect" parent="CenterContainer/VBoxContainer/HBoxContainer/LeftCard" unique_id=829431631]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 90)
+layout_mode = 2
+texture = ExtResource("1_6l8so")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LeftButton" type="Button" parent="CenterContainer/VBoxContainer/HBoxContainer/LeftCard" unique_id=1855455409]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Brokovnice"
+
+[node name="RightCard" type="VBoxContainer" parent="CenterContainer/VBoxContainer/HBoxContainer" unique_id=612828822]
+layout_mode = 2
+
+[node name="RightImage" type="TextureRect" parent="CenterContainer/VBoxContainer/HBoxContainer/RightCard" unique_id=1630832441]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 90)
+layout_mode = 2
+texture = ExtResource("2_t6ifl")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RightButton" type="Button" parent="CenterContainer/VBoxContainer/HBoxContainer/RightCard" unique_id=1732429604]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Puška"

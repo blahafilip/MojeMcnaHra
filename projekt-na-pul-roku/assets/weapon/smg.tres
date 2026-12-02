@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/weapon/weapon_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/weapon/SMG-3.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "SMG"
+texture = ExtResource("2")
+sprite_position = Vector2(8, 4)
+muzzle_position = Vector2(32, -2)
+bullet_speed = 650.0
+shoot_cooldown = 0.08

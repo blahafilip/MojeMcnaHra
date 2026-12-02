@@ -59,14 +59,28 @@ var _shield_flash := 0.0      # krátké zesílení štítu, když zachytí zás
 @onready var weapon_pivot_rest := weapon_pivot.position
 @onready var weapon_sprite_rest := weapon_sprite.position
 @onready var muzzle_rest := muzzle.position
+@export var starting_weapon: WeaponData
+var current_weapon: WeaponData
 
 # Pamatuje si poslední směr, aby postavička po zastavení koukala tam, kam naposledy šla
 var posledni_smer := "dopredu"
 
+func equip_weapon(weapon: WeaponData) -> void:
+	if weapon == null:
+		return
+
+	current_weapon = weapon
+	weapon_sprite.texture = weapon.texture
+	weapon_sprite.position = weapon.sprite_position
+	muzzle.position = weapon.muzzle_position
+
+	weapon_sprite_rest = weapon.sprite_position
+	muzzle_rest = weapon.muzzle_position
+	_update_weapon_aim()
 
 func _ready() -> void:
 	add_to_group("player")
-
+	equip_weapon(starting_weapon)
 
 ## Klávesa F zapne štít (stačí stisknout, nemusí se držet)
 func _unhandled_input(event: InputEvent) -> void:
@@ -123,9 +137,9 @@ func _physics_process(delta: float) -> void:
 	_update_weapon_aim()
 	# Střelba
 	_cooldown -= delta
-	if Input.is_action_pressed("shoot") and _cooldown <= 0.0:
+	if current_weapon != null and Input.is_action_pressed("shoot") and _cooldown <= 0.0:
 		_shoot()
-		_cooldown = SHOOT_COOLDOWN
+		_cooldown = current_weapon.shoot_cooldown
 
 	# Imunita
 	if _immune_timer > 0.0:
@@ -215,13 +229,16 @@ func _shoot() -> void:
 	# Kurzor za hlavní nesmí otočit střelu zpátky k hráči.
 	if to_cursor.dot(forward) > 0.0:
 		dir = to_cursor.normalized()
-	var bullet := bullet_scene.instantiate()
+	var projectile_scene := current_weapon.projectile_scene
+	if projectile_scene == null:
+		projectile_scene = bullet_scene
+	var bullet := projectile_scene.instantiate()
 	get_parent().add_child(bullet)
 	bullet.global_position = muzzle.global_position
 	bullet.direction = dir
 	bullet.rotation = dir.angle()
-	bullet.speed = BULLET_SPEED
-	bullet.damage = BULLET_DAMAGE
+	bullet.speed = current_weapon.bullet_speed
+	bullet.damage = current_weapon.damage
 
 
 ## Volá nepřítel při kontaktu. from_pos = pozice nepřítele (kvůli knockbacku).

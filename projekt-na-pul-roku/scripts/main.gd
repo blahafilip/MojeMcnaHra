@@ -3,6 +3,10 @@ extends Node2D
 
 const POINTS_PER_KILL := 100
 const WAVE_PAUSE := 2.0
+const SHOTGUN = preload("res://assets/weapon/shotgun.tres")
+const RIFLE = preload("res://assets/weapon/rifle.tres")
+const SMG = preload("res://assets/weapon/smg.tres")
+const RPG = preload("res://assets/weapon/rpg.tres")
 
 @export var enemy_scene: PackedScene
 @export var score_url := "http://localhost/blaha/survival-arena/save_score.php"
@@ -15,6 +19,7 @@ const WAVE_PAUSE := 2.0
 @onready var wave_label: Label = $HUD/WaveLabel
 @onready var game_over_label: Label = $HUD/GameOverLabel
 @onready var http_request: HTTPRequest = $HTTPRequest
+@onready var weapon_choice: WeaponChoice = $HUD/WeaponChoice
 
 var score := 0
 var wave := 0
@@ -42,6 +47,7 @@ func _ready() -> void:
 	player.lives_changed.connect(_on_lives_changed)
 	player.died.connect(_on_player_died)
 	http_request.request_completed.connect(_on_request_completed)
+	weapon_choice.weapon_selected.connect(_on_weapon_selected)
 	http_request.process_mode = Node.PROCESS_MODE_ALWAYS
 	http_request.timeout = 10.0
 	game_over_label.hide()
@@ -83,6 +89,7 @@ func _setup_campaign() -> void:
 	add_child(campaign)
 	campaign.wave_started.connect(_on_campaign_wave_started)
 	campaign.enemy_killed.connect(_on_campaign_enemy_killed)
+	campaign.wave_cleared.connect(_on_campaign_wave_cleared)
 	campaign.campaign_completed.connect(_on_campaign_completed)
 
 	# Šipky na okraji obrazovky ukazují, kde jsou nepřátelé mimo záběr
@@ -105,6 +112,11 @@ func _on_campaign_enemy_killed(enemy: Enemy) -> void:
 		return
 	score += CampaignManager.points_for(enemy)
 	_update_hud()
+
+
+func _on_campaign_wave_cleared(completed_wave: int) -> void:
+	if completed_wave < campaign.total_waves():
+		_offer_weapons(completed_wave)
 
 
 func _on_campaign_completed() -> void:
@@ -168,9 +180,30 @@ func _on_enemy_died(_enemy: Enemy) -> void:
 	enemies_alive -= 1
 	_update_hud()
 	if enemies_alive <= 0 and not game_over:
-		# TODO: tady nabídnout výběr nové zbraně (menu), pak teprve další vlna
+		_offer_weapons(wave)
 		await get_tree().create_timer(WAVE_PAUSE, false).timeout
 		_start_next_wave()
+
+
+# --- Výběr zbraně --------------------------------------------------------
+
+func _offer_weapons(completed_wave: int) -> void:
+	if game_over or completed_wave % 2 != 0:
+		return
+
+	var options: Array[WeaponData] = [SHOTGUN, RIFLE, SMG]
+	if not is_campaign or completed_wave >= 4:
+		options.append(RPG)
+	options.erase(player.current_weapon)
+	options.shuffle()
+
+	get_tree().paused = true
+	weapon_choice.show_choices(options[0], options[1])
+
+
+func _on_weapon_selected(weapon: WeaponData) -> void:
+	player.equip_weapon(weapon)
+	get_tree().paused = false
 
 
 # --- Hráč / HUD -----------------------------------------------------------
@@ -189,6 +222,7 @@ func _show_end_screen(title: String) -> void:
 	if game_over:
 		return
 	game_over = true
+	weapon_choice.hide()
 	_banner_id += 1 # zruší případný rozdělaný nápis
 	game_over_label.hide()
 
