@@ -40,20 +40,20 @@ var _waves := [
 		"enemies": [[Enemy.Kind.BASIC, 4], [Enemy.Kind.RUNNER, 3], [Enemy.Kind.DASHER, 5]],
 	},
 	{
-		"name": "Vlna 4: Střelci",
-		"enemies": [[Enemy.Kind.BASIC, 4], [Enemy.Kind.DASHER, 3], [Enemy.Kind.SHOOTER, 5]],
+		"name": "Vlna 4: Kamikadze",
+		"enemies": [[Enemy.Kind.BASIC, 4], [Enemy.Kind.BOMBER, 8], [Enemy.Kind.SHOOTER, 3]],
 	},
 	{
-		"name": "Vlna 5: Elita",
-		"enemies": [[Enemy.Kind.BASIC, 5], [Enemy.Kind.RUNNER, 4], [Enemy.Kind.DASHER, 5], [Enemy.Kind.SHOOTER, 5]],
+		"name": "Vlna 5: Přízraky",
+		"enemies": [[Enemy.Kind.BASIC, 3], [Enemy.Kind.BLINKER, 6], [Enemy.Kind.SHOOTER, 4], [Enemy.Kind.DASHER, 3]],
 	},
 	{
-		"name": "Vlna 6: Přesila",
-		"enemies": [[Enemy.Kind.BASIC, 8], [Enemy.Kind.RUNNER, 8], [Enemy.Kind.DASHER, 5], [Enemy.Kind.SHOOTER, 5]],
+		"name": "Vlna 6: Obrněnci",
+		"enemies": [[Enemy.Kind.TANK, 3], [Enemy.Kind.BASIC, 6], [Enemy.Kind.RUNNER, 5], [Enemy.Kind.BOMBER, 4], [Enemy.Kind.SHOOTER, 3]],
 	},
 	{
 		"name": "Vlna 7: Peklo",
-		"enemies": [[Enemy.Kind.BASIC, 6], [Enemy.Kind.RUNNER, 8], [Enemy.Kind.DASHER, 8], [Enemy.Kind.SHOOTER, 8]],
+		"enemies": [[Enemy.Kind.TANK, 3], [Enemy.Kind.BLINKER, 5], [Enemy.Kind.BOMBER, 6], [Enemy.Kind.DASHER, 5], [Enemy.Kind.SHOOTER, 6], [Enemy.Kind.RUNNER, 4]],
 	},
 	{
 		"name": "Vlna 8: BOSS",
@@ -64,10 +64,15 @@ var _waves := [
 
 ## Body za zabití podle druhu
 static func points_for(enemy: Enemy) -> int:
+	if enemy.self_destructed:
+		return 0 # kamikadze, který vybuchl sám, body nedává
 	match enemy.kind:
 		Enemy.Kind.RUNNER: return 120
 		Enemy.Kind.DASHER: return 150
 		Enemy.Kind.SHOOTER: return 150
+		Enemy.Kind.BOMBER: return 130
+		Enemy.Kind.BLINKER: return 170
+		Enemy.Kind.TANK: return 300
 		Enemy.Kind.MINION: return 25
 		Enemy.Kind.BOSS: return 2000
 		_: return 100

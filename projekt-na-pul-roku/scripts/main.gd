@@ -21,6 +21,8 @@ var enemies_alive := 0
 var game_over := false
 var game_over_menu_scene: PackedScene = preload("res://scenes/game_over_menu.tscn")
 
+var hit_flash: HitFlash
+
 # Kampaň
 var is_campaign := false
 var campaign: CampaignManager
@@ -29,6 +31,11 @@ var _banner_id := 0
 
 func _ready() -> void:
 	is_campaign = GameState.mode == GameState.Mode.CAMPAIGN
+
+	# Červené zablikání okrajů obrazovky při zásahu (endless i kampaň)
+	hit_flash = HitFlash.new()
+	hud.add_child(hit_flash)
+	hud.move_child(hit_flash, 0) # pod ostatní texty HUD
 
 	player.lives_changed.connect(_on_lives_changed)
 	player.died.connect(_on_player_died)
@@ -79,7 +86,7 @@ func _setup_campaign() -> void:
 	campaign.enemy_killed.connect(_on_campaign_enemy_killed)
 	campaign.campaign_completed.connect(_on_campaign_completed)
 
-	# Šipky a červená záře na okraji obrazovky ukazují, kde jsou nepřátelé mimo záběr
+	# Šipky na okraji obrazovky ukazují, kde jsou nepřátelé mimo záběr
 	var indicator := EnemyIndicator.new()
 	hud.add_child(indicator)
 	hud.move_child(indicator, 0) # pod ostatní texty HUD
@@ -168,6 +175,7 @@ func _on_enemy_died(_enemy: Enemy) -> void:
 # --- Hráč / HUD -----------------------------------------------------------
 
 func _on_lives_changed(_lives: int) -> void:
+	hit_flash.flash() # červené okraje obrazovky
 	_update_hud()
 
 
@@ -205,7 +213,7 @@ func _update_hud() -> void:
 
 # Tuto funkci si můžeš zavolat kdykoliv, když hra skončí (např. při Game Over)
 func odeslat_skore(jmeno_hrace: String, skore: int, rezim_hry: String) -> void:
-	var url = "http://localhost/survival-arena/save_score.php"
+	var url = "http://localhost/blaha/survival-arena/save_score.php"
 	
 	var body = "jmeno=" + jmeno_hrace.uri_encode() + "&skore=" + str(skore) + "&rezim=" + rezim_hry.uri_encode()
 	var headers = ["Content-Type: application/x-www-form-urlencoded"]

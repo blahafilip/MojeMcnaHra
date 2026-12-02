@@ -9,10 +9,13 @@ extends CharacterBody2D
 ##  MINION  – malý a rychlý, 1 život (vyvolává ho boss)
 ##  BOSS    – obří, hodně životů, vyvolává miniony a používá 3 útoky:
 ##            kruh střel, velká koule, kulomet
+##  BOMBER  – kamikadze: doběhne k hráči, zastaví se, zabliká a vybuchne
+##  BLINKER – přízrak: po chvíli zmizí a objeví se hráči za zády / vedle něj
+##  TANK    – pomalý obrněnec s hodně životy, střílí kruh střel, pod 50 % zuří
 
 signal died(enemy)
 
-enum Kind { BASIC, RUNNER, DASHER, SHOOTER, MINION, BOSS }
+enum Kind { BASIC, RUNNER, DASHER, SHOOTER, MINION, BOSS, BOMBER, BLINKER, TANK }
 
 const DAMAGE := 1
 const BOSS_BAR_Y := -30.0 # výška baru života bosse nad středem (uprav podle sprite)
@@ -29,12 +32,24 @@ const GUN_INTERVAL_P2 := 0.07
 const GUN_BULLET_SPEED := 340.0 # pomalejší než sprint hráče (416), rychlejší než chůze (260)
 const MINION_SPEED := 235.0
 
+# --- Ladění nových nepřátel ---
+const BOMB_FUSE_DISTANCE := 75.0 # na jakou vzdálenost od hráče se zapálí zápalná šňůra
+const BOMB_FUSE_TIME := 0.6      # jak dlouho bliká před výbuchem
+const BOMB_RADIUS := 110.0       # dosah výbuchu
+const BLINK_WINDUP := 0.5        # jak dlouho vybledá před teleportem
+const BLINK_PAUSE := 0.4         # jak dlouho po teleportu stojí (čas na reakci)
+const BLINK_MIN_DIST := 240.0    # kde se objeví vůči hráči (min / max vzdálenost)
+const BLINK_MAX_DIST := 320.0
+const TANK_RAGE_SPEED := 1.9     # o kolik zrychlí, když zuří
+const TANK_RING_BULLETS := 8     # střely tanku v kruhu (mezery 45°)
+
 ## Druh se nastavuje PŘED přidáním do scény: enemy.kind = Enemy.Kind.DASHER
 @export var kind: Kind = Kind.BASIC
 
 var speed := 140.0
 var lives := 3
 var max_lives := 3
+var self_destructed := false # kamikadze, který vybuchl sám (za to nejsou body)
 
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 var player: CharacterBody2D = null
@@ -49,6 +64,10 @@ var _state := "chase"
 var _state_timer := 0.0
 var _dash_dir := Vector2.ZERO
 var _strafe := 1.0
+var _blink_on := false
+var _blink_timer := 0.0
+var _boom_t := 0.0
+var _enraged := false
 
 # stav bosse
 var _boss_attack := ""
@@ -103,9 +122,27 @@ func _apply_kind() -> void:
 			scale = Vector2(3.0, 3.0)
 			_ability_timer = 4.0   # první vyvolání miniónů
 			_attack_cooldown = 2.5 # první útok
+		Kind.BOMBER:
+			speed = 175.0
+			max_lives = 2
+			_tint = Color(1.0, 0.5, 0.2)
+			scale = Vector2(0.9, 0.9)
+		Kind.BLINKER:
+			speed = 140.0
+			max_lives = 3
+			_tint = Color(0.5, 0.9, 1.0)
+			_ability_timer = randf_range(2.0, 4.0)
+		Kind.TANK:
+			speed = 75.0
+			max_lives = 14
+			_tint = Color(0.5, 0.55, 0.7)
+			scale = Vector2(1.5, 1.5)
+			_ability_timer = randf_range(2.5, 4.5)
 
 
 func _physics_process(delta: float) -> void:
+	if _state == "boom":
+		return # kamikadze už vybuchl, zbývá jen doznívající efekt
 	if not player or not is_instance_valid(player):
 		return
 
@@ -153,6 +190,74 @@ func _physics_process(delta: float) -> void:
 					if _state_timer <= 0.0:
 						_state = "chase"
 						_ability_timer = 3.0
+						animated_sprite.modulate = _tint
+
+		Kind.BOMBER:
+			match _state:
+				"chase":
+					if dist < BOMB_FUSE_DISTANCE:
+						_state = "fuse" # zastaví se a bliká, pak vybuchne
+						_state_timer = BOMB_FUSE_TIME
+						queue_redraw()  # ukáže se dosah výbuchu
+				"fuse":
+					move_speed = 0.0
+					_state_timer -= delta
+					_blink_timer -= delta
+					if _blink_timer <= 0.0:
+						_blink_timer = 0.1
+						_blink_on = not _blink_on
+						animated_sprite.modulate = Color(2.5, 2.5, 2.5) if _blink_on else _tint
+					if _state_timer <= 0.0:
+						_explode()
+						return
+
+		Kind.BLINKER:
+			match _state:
+				"chase":
+					_ability_timer -= delta
+					if _ability_timer <= 0.0:
+						_state = "windup"
+						_state_timer = BLINK_WINDUP
+				"windup": # vybledne a zmizí
+					move_speed = 0.0
+					_state_timer -= delta
+					var fade := clampf(_state_timer / BLINK_WINDUP, 0.0, 1.0)
+					animated_sprite.modulate = Color(_tint.r, _tint.g, _tint.b, 0.15 + 0.85 * fade)
+					if _state_timer <= 0.0:
+						_teleport()
+						_state = "reappear"
+						_state_timer = BLINK_PAUSE
+				"reappear": # objeví se a chvilku stojí
+					move_speed = 0.0
+					_state_timer -= delta
+					var appear := 1.0 - clampf(_state_timer / BLINK_PAUSE, 0.0, 1.0)
+					animated_sprite.modulate = Color(_tint.r, _tint.g, _tint.b, 0.3 + 0.7 * appear)
+					if _state_timer <= 0.0:
+						animated_sprite.modulate = _tint
+						_state = "chase"
+						_ability_timer = randf_range(3.0, 5.0)
+
+		Kind.TANK:
+			if not _enraged and lives <= max_lives / 2:
+				_enraged = true # pod 50 % života zuří: je rychlejší a střílí častěji
+				speed *= TANK_RAGE_SPEED
+				_tint = Color(1.0, 0.45, 0.4)
+				animated_sprite.modulate = _tint
+				move_speed = speed
+			match _state:
+				"chase":
+					_ability_timer -= delta
+					if _ability_timer <= 0.0:
+						_state = "windup" # zastaví se a zasvítí
+						_state_timer = 0.7
+						animated_sprite.modulate = Color(2.0, 2.0, 2.0)
+				"windup":
+					move_speed = 0.0
+					_state_timer -= delta
+					if _state_timer <= 0.0:
+						_ring(TANK_RING_BULLETS, randf() * TAU, 200.0, Color(0.6, 0.7, 1.0))
+						_state = "chase"
+						_ability_timer = 3.0 if _enraged else 5.0
 						animated_sprite.modulate = _tint
 
 		Kind.BOSS:
@@ -218,6 +323,42 @@ func _physics_process(delta: float) -> void:
 			collider.take_hit(global_position)
 
 
+# --- Kamikadze -----------------------------------------------------------
+
+## Výbuch: zraní hráče v dosahu a nepřítel zmizí (za to nejsou body)
+func _explode() -> void:
+	self_destructed = true
+	_state = "boom"
+	remove_from_group("enemies")
+	collision_layer = 0
+	collision_mask = 0
+	velocity = Vector2.ZERO
+	animated_sprite.visible = false
+	if player and is_instance_valid(player) and global_position.distance_to(player.global_position) <= BOMB_RADIUS:
+		player.take_hit(global_position)
+	died.emit(self)
+	var tween := create_tween()
+	tween.tween_method(_set_boom, 0.0, 1.0, 0.3)
+	tween.tween_callback(queue_free)
+
+
+func _set_boom(t: float) -> void:
+	_boom_t = t
+	queue_redraw()
+
+
+# --- Přízrak -------------------------------------------------------------
+
+## Přenese se do blízkosti hráče (ale ne mimo arénu)
+func _teleport() -> void:
+	var angle := randf() * TAU
+	var target := player.global_position + Vector2.from_angle(angle) * randf_range(BLINK_MIN_DIST, BLINK_MAX_DIST)
+	var r := Arena.RECT.grow(-50.0)
+	target.x = clampf(target.x, r.position.x, r.end.x)
+	target.y = clampf(target.y, r.position.y, r.end.y)
+	global_position = target
+
+
 # --- Útoky bosse -------------------------------------------------------
 
 func _is_phase2() -> bool:
@@ -265,8 +406,7 @@ func _begin_boss_attack(dir: Vector2) -> void:
 
 ## 1) Kruh střel do všech stran (mezi střelami je místo na uhnutí)
 func _radial_burst(offset: float) -> void:
-	for i in RING_BULLETS:
-		_shoot(Vector2.from_angle(offset + TAU * i / RING_BULLETS), RING_SPEED, 8.0, Color(1.0, 0.6, 0.2))
+	_ring(RING_BULLETS, offset, RING_SPEED, Color(1.0, 0.6, 0.2))
 
 
 ## 3) Kulomet: míří vždy na hráčovu AKTUÁLNÍ pozici (nepředbíhá ho).
@@ -276,7 +416,13 @@ func _fire_gun_bullet(dir: Vector2) -> void:
 	_shoot(aim, GUN_BULLET_SPEED, 6.0, Color(1.0, 0.85, 0.2), 5.0)
 
 
-# --- Schopnosti všech ------------------------------------------------------
+# --- Společné schopnosti ---------------------------------------------------
+
+## Kruh střel rovnoměrně do všech stran
+func _ring(count: int, offset: float, ring_speed: float, color: Color) -> void:
+	for i in count:
+		_shoot(Vector2.from_angle(offset + TAU * i / count), ring_speed, 8.0, color)
+
 
 func _shoot(dir: Vector2, projectile_speed: float, radius := 7.0, color := Color(1.0, 0.4, 0.9), life := 4.0) -> void:
 	var bullet := EnemyProjectile.new()
@@ -306,6 +452,8 @@ func _summon_minions(count: int) -> void:
 
 ## Volá se, když nepřítele zasáhne střela hráče
 func take_damage(amount: int) -> void:
+	if _state == "boom":
+		return # už vybuchl
 	lives -= amount
 	_flash_red()
 	queue_redraw()
@@ -323,11 +471,18 @@ func _flash_red() -> void:
 	_flash_tween.tween_property(self, "modulate", Color.WHITE, 0.15)
 
 
-## Bar života jen pro bosse
+## Bar života bosse, varování před výbuchem a výbuch kamikadze
 func _draw() -> void:
-	if kind != Kind.BOSS:
-		return
-	var width := 44.0
-	draw_rect(Rect2(-width / 2.0, BOSS_BAR_Y, width, 5.0), Color(0, 0, 0, 0.7))
-	var ratio := float(max(lives, 0)) / float(max_lives)
-	draw_rect(Rect2(-width / 2.0, BOSS_BAR_Y, width * ratio, 5.0), Color(0.9, 0.2, 0.2))
+	if kind == Kind.BOSS:
+		var width := 44.0
+		draw_rect(Rect2(-width / 2.0, BOSS_BAR_Y, width, 5.0), Color(0, 0, 0, 0.7))
+		var ratio := float(max(lives, 0)) / float(max_lives)
+		draw_rect(Rect2(-width / 2.0, BOSS_BAR_Y, width * ratio, 5.0), Color(0.9, 0.2, 0.2))
+	elif kind == Kind.BOMBER:
+		var local_radius := BOMB_RADIUS / scale.x # kreslí se v lokálních souřadnicích
+		if _state == "fuse":
+			# dosah výbuchu, ať hráč ví, kam nemá stát
+			draw_arc(Vector2.ZERO, local_radius, 0.0, TAU, 48, Color(1.0, 0.2, 0.1, 0.7), 2.0)
+		elif _state == "boom":
+			draw_circle(Vector2.ZERO, local_radius * _boom_t, Color(1.0, 0.55, 0.15, 0.6 * (1.0 - _boom_t)))
+			draw_arc(Vector2.ZERO, local_radius * _boom_t, 0.0, TAU, 48, Color(1.0, 0.9, 0.5, 1.0 - _boom_t), 3.0)
