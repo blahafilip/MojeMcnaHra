@@ -12,6 +12,7 @@ func _on_body_entered(body: Node) -> void:
 		return
 
 	_exploded = true
+	get_tree().call_group("explosion_sound", "play")
 	$Sprite2D.hide()
 	set_physics_process(false)
 	set_deferred("monitoring", false)

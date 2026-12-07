@@ -2,7 +2,9 @@ extends Node2D
 ## Hlavní scéna: vlny nepřátel (endless) / kampaň, skóre, HUD, Game Over.
 
 const POINTS_PER_KILL := 100
+const CRYSTAL_CHANCE := 0.18
 const WAVE_PAUSE := 2.0
+const ENDLESS_SPAWN_INTERVAL := 0.1
 const SHOTGUN = preload("res://assets/weapon/shotgun.tres")
 const RIFLE = preload("res://assets/weapon/rifle.tres")
 const SMG = preload("res://assets/weapon/smg.tres")
@@ -15,7 +17,7 @@ const RPG = preload("res://assets/weapon/rpg.tres")
 @onready var camera: Camera2D = $Camera2D
 @onready var hud: CanvasLayer = $HUD
 @onready var score_label: Label = $HUD/ScoreLabel
-@onready var lives_label: Label = $HUD/LivesLabel
+@onready var hearts: Hearts = $HUD/Hearts
 @onready var wave_label: Label = $HUD/WaveLabel
 @onready var game_over_label: Label = $HUD/GameOverLabel
 @onready var http_request: HTTPRequest = $HTTPRequest
@@ -45,6 +47,7 @@ func _ready() -> void:
 	hud.move_child(hit_flash, 0) # pod ostatní texty HUD
 
 	player.lives_changed.connect(_on_lives_changed)
+	hearts.set_lives(player.lives)
 	player.died.connect(_on_player_died)
 	http_request.request_completed.connect(_on_request_completed)
 	weapon_choice.weapon_selected.connect(_on_weapon_selected)
@@ -101,7 +104,9 @@ func _setup_campaign() -> void:
 	campaign.start()
 
 
-func _on_campaign_wave_started(w: int, _total: int, wave_name: String) -> void:
+func _on_campaign_wave_started(w: int, total: int, wave_name: String) -> void:
+	if w == total:
+		$Music.play_track(preload("res://assets/sounds/Bitcade-Music-06-Boss.wav"))
 	wave = w
 	_update_hud()
 	_show_banner(wave_name)
@@ -111,6 +116,7 @@ func _on_campaign_enemy_killed(enemy: Enemy) -> void:
 	if game_over:
 		return
 	score += CampaignManager.points_for(enemy)
+	_try_drop_crystal(enemy)
 	_update_hud()
 
 
@@ -145,9 +151,15 @@ func _start_next_wave() -> void:
 	if game_over:
 		return
 	wave += 1
+	enemies_alive = _enemy_count_for_wave(wave)
 	_update_hud()
-	for i in _enemy_count_for_wave(wave):
+	var count := enemies_alive
+	for i in count:
 		_spawn_enemy()
+		if i < count - 1:
+			await get_tree().create_timer(ENDLESS_SPAWN_INTERVAL, false).timeout
+			if game_over:
+				return
 
 
 func _spawn_enemy() -> void:
@@ -155,7 +167,6 @@ func _spawn_enemy() -> void:
 	enemy.global_position = _random_spawn_position()
 	enemy.died.connect(_on_enemy_died)
 	add_child(enemy)
-	enemies_alive += 1
 
 
 ## Náhodná pozice u okraje arény, dost daleko od hráče.
@@ -173,16 +184,57 @@ func _random_spawn_position() -> Vector2:
 	return pos
 
 
-func _on_enemy_died(_enemy: Enemy) -> void:
+func _on_enemy_died(enemy: Enemy) -> void:
 	if game_over:
 		return
 	score += POINTS_PER_KILL
+	_try_drop_crystal(enemy)
 	enemies_alive -= 1
 	_update_hud()
-	if enemies_alive <= 0 and not game_over:
+	if enemies_alive == 0:
+		_finish_endless_wave.call_deferred()
+
+
+func _finish_endless_wave() -> void:
+	if game_over:
+		return
+	if wave % 2 == 0:
 		_offer_weapons(wave)
-		await get_tree().create_timer(WAVE_PAUSE, false).timeout
-		_start_next_wave()
+	else:
+		_wait_for_next_endless_wave()
+
+
+func _wait_for_next_endless_wave() -> void:
+	await get_tree().create_timer(WAVE_PAUSE, false).timeout
+	_start_next_wave()
+
+
+# --- Krystaly ------------------------------------------------------------
+
+func _try_drop_crystal(enemy: Enemy) -> void:
+	if enemy.self_destructed or enemy.kind == Enemy.Kind.BOSS:
+		return
+	if randf() < CRYSTAL_CHANCE:
+		# Při zpracování kolize počkáme s přidáním dalšího objektu.
+		_spawn_crystal.call_deferred(enemy.global_position)
+
+
+func _spawn_crystal(drop_position: Vector2) -> void:
+	if game_over:
+		return
+	var crystal := Crystal.new()
+	crystal.points = Crystal.COLORS.keys().pick_random()
+	crystal.position = to_local(drop_position)
+	crystal.collected.connect(_on_crystal_collected)
+	add_child(crystal)
+
+
+func _on_crystal_collected(points: int) -> void:
+	if game_over:
+		return
+	$CrystalSound.play()
+	score += points
+	_update_hud()
 
 
 # --- Výběr zbraně --------------------------------------------------------
@@ -204,13 +256,16 @@ func _offer_weapons(completed_wave: int) -> void:
 func _on_weapon_selected(weapon: WeaponData) -> void:
 	player.equip_weapon(weapon)
 	get_tree().paused = false
+	if not is_campaign:
+		_wait_for_next_endless_wave()
 
 
 # --- Hráč / HUD -----------------------------------------------------------
 
-func _on_lives_changed(_lives: int) -> void:
+func _on_lives_changed(lives: int) -> void:
+	hearts.set_lives(lives)
+	$HitSound.play()
 	hit_flash.flash() # červené okraje obrazovky
-	_update_hud()
 
 
 func _on_player_died() -> void:
@@ -222,6 +277,7 @@ func _show_end_screen(title: String) -> void:
 	if game_over:
 		return
 	game_over = true
+	$Music.stop()
 	weapon_choice.hide()
 	_banner_id += 1 # zruší případný rozdělaný nápis
 	game_over_label.hide()
@@ -239,11 +295,10 @@ func _show_end_screen(title: String) -> void:
 
 func _update_hud() -> void:
 	score_label.text = "Skóre: %d" % score
-	lives_label.text = "Životy: %d" % player.lives
 	if is_campaign and campaign:
 		wave_label.text = "Vlna: %d/%d" % [wave, campaign.total_waves()]
 	else:
-		wave_label.text = "Vlna: %d" % wave
+		wave_label.text = "Vlna: %d  ·  Zbývá: %d" % [wave, enemies_alive]
 
 
 # Tuto funkci si můžeš zavolat kdykoliv, když hra skončí (např. při Game Over)

@@ -6,7 +6,7 @@ signal lives_changed(lives: int)
 signal died
 
 const SPEED := 200
-const MAX_LIVES := 2
+const MAX_LIVES := 3
 const SHOOT_COOLDOWN := 0.1
 const BULLET_SPEED := 700.0
 const BULLET_DAMAGE := 1
@@ -70,6 +70,8 @@ func equip_weapon(weapon: WeaponData) -> void:
 		return
 
 	current_weapon = weapon
+	$ShotSound.stream = weapon.shot_sound
+	$ShotSound.pitch_scale = weapon.sound_pitch
 	weapon_sprite.texture = weapon.texture
 	weapon_sprite.position = weapon.sprite_position
 	muzzle.position = weapon.muzzle_position
@@ -223,6 +225,8 @@ func _update_weapon_aim() -> void:
 
 
 func _shoot() -> void:
+	if current_weapon.shot_sound:
+		$ShotSound.play()
 	var forward := weapon_pivot.global_transform.x.normalized()
 	var to_cursor := get_global_mouse_position() - muzzle.global_position
 	var dir := forward
@@ -232,13 +236,21 @@ func _shoot() -> void:
 	var projectile_scene := current_weapon.projectile_scene
 	if projectile_scene == null:
 		projectile_scene = bullet_scene
-	var bullet := projectile_scene.instantiate()
-	get_parent().add_child(bullet)
-	bullet.global_position = muzzle.global_position
-	bullet.direction = dir
-	bullet.rotation = dir.angle()
-	bullet.speed = current_weapon.bullet_speed
-	bullet.damage = current_weapon.damage
+
+	var count := current_weapon.projectiles_per_shot
+	var spread := deg_to_rad(current_weapon.spread_degrees)
+	for i in count:
+		var offset := 0.0
+		if count > 1:
+			offset = lerpf(-spread / 2.0, spread / 2.0, float(i) / float(count - 1))
+		var shot_direction := dir.rotated(offset)
+		var bullet := projectile_scene.instantiate()
+		get_parent().add_child(bullet)
+		bullet.global_position = muzzle.global_position
+		bullet.direction = shot_direction
+		bullet.rotation = shot_direction.angle()
+		bullet.speed = current_weapon.bullet_speed
+		bullet.damage = current_weapon.damage
 
 
 ## Volá nepřítel při kontaktu. from_pos = pozice nepřítele (kvůli knockbacku).

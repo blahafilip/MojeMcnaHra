@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://duviap2royx7c"]
 
 [ext_resource type="Script" uid="uid://dw2uavkrevsdt" path="res://scripts/menu.gd" id="1_xdvgc"]
+[ext_resource type="Script" uid="uid://xflmrjp7jue8" path="res://scripts/music.gd" id="music"]
+[ext_resource type="AudioStream" uid="uid://rrbrq8fhhcoi" path="res://assets/sounds/Bitcade-Music-01-Title.wav" id="title"]
 
 [node name="Menu" type="Control" unique_id=1217708623]
 layout_mode = 3
@@ -10,3 +12,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_xdvgc")
+
+[node name="Music" type="AudioStreamPlayer" parent="." unique_id=996073832]
+stream = ExtResource("title")
+volume_db = -16.0
+script = ExtResource("music")

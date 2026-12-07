@@ -69,6 +69,13 @@ func _ready() -> void:
 	hint.add_theme_color_override("font_color", Color(0.6, 0.62, 0.7))
 	box.add_child(hint)
 
+	var music_credit := Label.new()
+	music_credit.text = "Hudba · Bitcade Audio · schniersky.itch.io/bitcade · CC BY 4.0"
+	music_credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	music_credit.add_theme_font_size_override("font_size", 14)
+	music_credit.add_theme_color_override("font_color", Color(0.65, 0.67, 0.73))
+	box.add_child(music_credit)
+
 	endless_button.grab_focus() # jde ovládat i šipkami + Enter
 
 

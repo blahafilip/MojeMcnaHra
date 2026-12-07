@@ -5,10 +5,38 @@
 [ext_resource type="PackedScene" uid="uid://ckfssqs77fb7l" path="res://scenes/player.tscn" id="3"]
 [ext_resource type="PackedScene" uid="uid://de0rbl1j6fhsn" path="res://scenes/enemy.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/weapon_choice.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/hearts.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/music.gd" id="music"]
+[ext_resource type="AudioStream" path="res://assets/sounds/Bitcade-Music-05-Battle.wav" id="battle"]
+[ext_resource type="AudioStream" path="res://assets/sounds/hit.wav" id="hit"]
+[ext_resource type="AudioStream" path="res://assets/sounds/pickup_gem_01.wav" id="pickup"]
+[ext_resource type="AudioStream" path="res://assets/sounds/explosion_small_01.wav" id="explosion"]
 
 [node name="Main" type="Node2D" unique_id=1363022501]
 script = ExtResource("1")
 enemy_scene = ExtResource("4")
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("battle")
+volume_db = -18.0
+script = ExtResource("music")
+
+[node name="HitSound" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("hit")
+volume_db = -5.0
+
+[node name="CrystalSound" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("pickup")
+volume_db = -9.0
+
+[node name="ExplosionSound" type="AudioStreamPlayer" parent="." groups=["explosion_sound"]]
+process_mode = 3
+stream = ExtResource("explosion")
+volume_db = -7.0
+max_polyphony = 2
 
 [node name="Arena" type="Node2D" parent="." unique_id=135587649]
 script = ExtResource("2")
@@ -28,18 +56,22 @@ offset_right = 300.0
 offset_bottom = 34.0
 theme_override_font_sizes/font_size = 20
 
-[node name="LivesLabel" type="Label" parent="HUD" unique_id=1867985608]
-offset_left = 560.0
+[node name="Hearts" type="Control" parent="HUD" unique_id=1867985608]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -100.0
 offset_top = 8.0
-offset_right = 760.0
-offset_bottom = 34.0
-theme_override_font_sizes/font_size = 20
+offset_right = 100.0
+offset_bottom = 36.0
+mouse_filter = 2
+script = ExtResource("6")
 
 [node name="WaveLabel" type="Label" parent="HUD" unique_id=130631509]
-offset_left = 1100.0
+offset_left = 1010.0
 offset_top = 8.0
 offset_right = 1240.0
 offset_bottom = 34.0
+horizontal_alignment = 2
 theme_override_font_sizes/font_size = 20
 
 [node name="GameOverLabel" type="Label" parent="HUD" unique_id=133341959]

@@ -55,6 +55,10 @@ script = ExtResource("1")
 bullet_scene = ExtResource("2")
 starting_weapon = ExtResource("3_smehm")
 
+[node name="ShotSound" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+volume_db = -10.0
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=529403932]
 position = Vector2(0, 5)
 shape = SubResource("CircleShape2D_1")

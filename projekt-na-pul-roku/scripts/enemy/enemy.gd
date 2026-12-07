@@ -327,6 +327,7 @@ func _physics_process(delta: float) -> void:
 
 ## Výbuch: zraní hráče v dosahu a nepřítel zmizí (za to nejsou body)
 func _explode() -> void:
+	get_tree().call_group("explosion_sound", "play")
 	self_destructed = true
 	_state = "boom"
 	remove_from_group("enemies")

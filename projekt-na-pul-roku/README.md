@@ -1,5 +1,7 @@
 # Survival Arena – herní část (Godot 4.4+)
 
+Hudba od [Bitcade Audio](https://schniersky.itch.io/bitcade) pochází z [Bitcade Free Music Pack Vol. 1](https://schniersky.itch.io/bitcade-free-music-pack) pod licencí [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 Otevři v Godotu: Import → vyber `project.godot` → F5.
 
 ## Ovládání
@@ -26,6 +28,6 @@ Otevři v Godotu: Import → vyber `project.godot` → F5.
 - [ ] ranged nepřítel (drží odstup, střílí) – vlna 2
 - [ ] boss (vlna 3), endless režim po ní (15 s intervaly)
 - [ ] 4 zbraně (třída/resource s parametry) + menu výběru po vlnách 1–3
-- [ ] krystaly (drop 15–20 %, hodnota 50/75/100)
+- [x] krystaly v obou režimech (šance 18 %, hodnota 50/75/100 bodů, na sebrání je 20 sekund)
 - [ ] formulář s přezdívkou po Game Over + `HTTPRequest` na `zapis.php`
 - [ ] hrací srdíčka místo textu, sprity, animace, zvuky

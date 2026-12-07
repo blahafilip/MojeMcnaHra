@@ -8,4 +8,6 @@ script = ExtResource("1_eh8qb")
 display_name = "Brokovnice"
 texture = ExtResource("2_yyavl")
 shoot_cooldown = 0.25
+projectiles_per_shot = 5
+spread_degrees = 24.0
 metadata/_custom_type_script = "uid://dgtw7u5rtl1ys"
