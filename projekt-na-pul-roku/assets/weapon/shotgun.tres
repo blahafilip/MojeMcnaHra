@@ -1,12 +1,14 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://dtmxjviqt6128"]
 
 [ext_resource type="Script" uid="uid://dgtw7u5rtl1ys" path="res://scripts/weapon/weapon_data.gd" id="1_eh8qb"]
+[ext_resource type="AudioStream" uid="uid://d3b4owoysh8fc" path="res://assets/sounds/weapon_shotgun_02.wav" id="2_rpkeq"]
 [ext_resource type="Texture2D" uid="uid://ds0cnlwyeui14" path="res://assets/weapon/Shotgun-1.png" id="2_yyavl"]
 
 [resource]
 script = ExtResource("1_eh8qb")
 display_name = "Brokovnice"
 texture = ExtResource("2_yyavl")
+shot_sound = ExtResource("2_rpkeq")
 shoot_cooldown = 0.25
 projectiles_per_shot = 5
 spread_degrees = 24.0

@@ -1,11 +1,13 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://hy0qdwbgbc6u"]
 
 [ext_resource type="Script" uid="uid://dgtw7u5rtl1ys" path="res://scripts/weapon/weapon_data.gd" id="1_ax8ok"]
+[ext_resource type="AudioStream" uid="uid://6xji7obsakpx" path="res://assets/sounds/weapon_rifle_burst_01.wav" id="2_sk0n7"]
 [ext_resource type="Texture2D" uid="uid://den6bojywy14q" path="res://assets/weapon/Assaut-rifle-1.png" id="2_uy71h"]
 
 [resource]
 script = ExtResource("1_ax8ok")
 display_name = "Puška"
 texture = ExtResource("2_uy71h")
+shot_sound = ExtResource("2_sk0n7")
 shoot_cooldown = 0.2
 metadata/_custom_type_script = "uid://dgtw7u5rtl1ys"

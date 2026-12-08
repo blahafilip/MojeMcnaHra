@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" uid="uid://dgtw7u5rtl1ys" path="res://scripts/weapon/weapon_data.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://bpwd637vi3lvn" path="res://assets/weapon/SMG-3.png" id="2"]
+[ext_resource type="AudioStream" uid="uid://byxwghkafe2i7" path="res://assets/sounds/weapon_smg_burst_01.wav" id="2_3nywq"]
 
 [resource]
 script = ExtResource("1")
 display_name = "SMG"
 texture = ExtResource("2")
+shot_sound = ExtResource("2_3nywq")
 sprite_position = Vector2(8, 4)
 muzzle_position = Vector2(32, -2)
 bullet_speed = 650.0
