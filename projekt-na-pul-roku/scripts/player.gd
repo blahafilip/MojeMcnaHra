@@ -6,7 +6,7 @@ signal lives_changed(lives: int)
 signal died
 
 const SPEED := 200
-const MAX_LIVES := 3
+const MAX_LIVES := 70
 const SHOOT_COOLDOWN := 0.1
 const BULLET_SPEED := 700.0
 const BULLET_DAMAGE := 1
